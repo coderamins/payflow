@@ -20,3 +20,16 @@ dotnet run --project src/PayFlow.Notifications   # in a second terminal
 
 Databases and migrations are applied automatically in Development.
 RabbitMQ management UI: http://localhost:15672 (dev-only credentials: payflow / payflow).
+
+
+## Try it
+
+```bash
+curl -i -X POST http://localhost:<port>/api/v1/payments \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: demo-1" \
+  -d '{"orderId":"3fa85f64-5717-4562-b3fc-2c963f66afa6","amount":150000}'
+```
+
+Send the same request again: you get the same response with an `Idempotent-Replayed: true` header.
+Same key with a different body returns 422.
