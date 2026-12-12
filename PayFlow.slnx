@@ -4,6 +4,7 @@
     <Project Path="src/PayFlow.Application/PayFlow.Application.csproj" />
     <Project Path="src/PayFlow.Domain/PayFlow.Domain.csproj" />
     <Project Path="src/PayFlow.Infrastructure/PayFlow.Infrastructure.csproj" />
+    <Project Path="src/PayFlow.Notifications/PayFlow.Notifications.csproj" />
   </Folder>
   <Folder Name="/src/PayFlow.Contracts/">
     <Project Path="src/PayFlow.Contracts/Payflow.Contracts.csproj" />
