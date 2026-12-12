@@ -33,3 +33,12 @@ curl -i -X POST http://localhost:<port>/api/v1/payments \
 
 Send the same request again: you get the same response with an `Idempotent-Replayed: true` header.
 Same key with a different body returns 422.
+
+
+## Failure scenarios you can try
+
+| Scenario | What happens |
+|---|---|
+| Stop RabbitMQ, create a payment | API still returns 201; the event waits in the outbox table and is delivered when the broker is back |
+| Stop `PayFlow.Notifications`, create payments | Messages queue up in `payment-initiated` and are processed when the service starts |
+| Create a payment with `amount: 666` | Demo hook: the consumer fails, retries after 1s, 5s and 15s, then the message lands in `payment-initiated_error`; the API is unaffected |
