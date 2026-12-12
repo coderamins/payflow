@@ -1,6 +1,5 @@
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
-using PayFlow.Api.Consumers;
 using PayFlow.Api.Endpoints;
 using PayFlow.Application.Payments;
 using PayFlow.Infrastructure;
@@ -20,8 +19,6 @@ builder.Services.AddMassTransit(x =>
         o.UsePostgres();
         o.UseBusOutbox();
     });
-
-    x.AddConsumer<PaymentInitiatedLogger>();
 
     x.UsingRabbitMq((context, cfg) =>
     {
