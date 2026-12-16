@@ -20,6 +20,7 @@ public sealed class PayFlowDbContext(DbContextOptions<PayFlowDbContext> options)
             e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
             e.Property(x => x.GatewayReference).HasMaxLength(100);
             e.HasIndex(x => x.OrderId);
+            e.Property(x => x.Version).IsConcurrencyToken();
         });
 
         b.Entity<IdempotencyRecord>(e =>

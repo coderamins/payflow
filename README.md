@@ -72,3 +72,4 @@ Same key with a different body returns 422.
 - The gateway is simulated; no real bank is involved.
 - Credentials in `docker-compose.yml` and `appsettings` are for local development only.
 - `amount: 666` is a deliberate demo hook in the consumer.
+

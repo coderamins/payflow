@@ -15,6 +15,12 @@ public sealed class FakeBankGateway : IPaymentGateway
     public Task ReverseAsync(string gatewayReference, CancellationToken cancellationToken)
     => Task.CompletedTask;
 
-    public Task<GatewayVerifyResult> VerifyAsync(string gatewayReference, long expectedAmount, CancellationToken cancellationToken)
-    => Task.FromResult(new GatewayVerifyResult(true, expectedAmount));
+    // Demo hook: a payment of exactly 777 makes the simulated bank report a different amount.
+    public Task<GatewayVerifyResult> VerifyAsync(string gatewayReference, long expectedAmount, CancellationToken ct)
+    {
+        var reported = expectedAmount == 777 ? expectedAmount - 1 : expectedAmount;
+        return Task.FromResult(new GatewayVerifyResult(true, reported));
+    }
+
+    public Task SettleAsync(string gatewayReference, CancellationToken ct) => Task.CompletedTask;
 }

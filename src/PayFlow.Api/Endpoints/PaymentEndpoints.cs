@@ -16,6 +16,9 @@ public static class PaymentEndpoints
     {
         app.MapPost("/api/v1/payments", CreatePayment);
         app.MapGet("/api/v1/payments/{id:long}", GetPayment);
+        app.MapPost("/api/v1/payments/{id:long}/bank-callback", BankCallback);
+        app.MapPost("/api/v1/payments/{id:long}/settle", Settle);
+        app.MapPost("/api/v1/payments/{id:long}/reverse", Reverse);
     }
 
     private static async Task<IResult> CreatePayment(
@@ -56,6 +59,40 @@ public static class PaymentEndpoints
         {
             await store.AbandonAsync(idempotencyKey, CancellationToken.None);
             throw;
+        }
+    }
+
+    private static Task<IResult> BankCallback(
+    long id, BankCallbackRequest request, PaymentLifecycleHandler handler, CancellationToken ct) =>
+    Execute(() => handler.HandleBankCallbackAsync(id, request.Success, ct));
+
+    private static Task<IResult> Settle(long id, PaymentLifecycleHandler handler, CancellationToken ct) =>
+        Execute(() => handler.SettleAsync(id, ct));
+
+    private static Task<IResult> Reverse(long id, PaymentLifecycleHandler handler, CancellationToken ct) =>
+        Execute(() => handler.ReverseAsync(id, ct));
+
+    private static async Task<IResult> Execute(Func<Task<LifecycleResult>> action)
+    {
+        try
+        {
+            var r = await action();
+            return r.Outcome switch
+            {
+                LifecycleOutcome.NotFound => Results.NotFound(),
+                LifecycleOutcome.InvalidState => Results.Problem(
+                    $"Operation is not allowed while the payment is {r.Status}.", statusCode: 409),
+                _ => Results.Ok(new
+                {
+                    paymentId = r.PaymentId,
+                    status = r.Status,
+                    alreadyProcessed = r.Outcome == LifecycleOutcome.AlreadyInState
+                })
+            };
+        }
+        catch (ConcurrencyConflictException)
+        {
+            return Results.Problem("The payment was modified by another request. Retry.", statusCode: 409);
         }
     }
 

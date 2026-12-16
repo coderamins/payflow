@@ -1,6 +1,5 @@
 ﻿namespace PayFlow.Domain;
 
-
 public enum PaymentStatus { Created, Pending, Verified, Settled, Failed, Reversed }
 
 public sealed class Payment
@@ -9,16 +8,15 @@ public sealed class Payment
 
     public long Id { get; private set; }
     public Guid OrderId { get; private set; }
-    public long Amount { get; private set; }            
+    public long Amount { get; private set; }            // minor units
     public PaymentStatus Status { get; private set; }
     public string? GatewayReference { get; private set; }
     public DateTime CreatedAtUtc { get; private set; }
+    public int Version { get; private set; }            // optimistic concurrency token
 
-
-    public static Payment Create(Guid orderId,long amount)
+    public static Payment Create(Guid orderId, long amount)
     {
-        if(amount <= 0) throw new ArgumentOutOfRangeException(nameof(amount));
-
+        if (amount <= 0) throw new ArgumentOutOfRangeException(nameof(amount));
         return new Payment
         {
             OrderId = orderId,
@@ -30,20 +28,20 @@ public sealed class Payment
 
     public void MarkPending(string gatewayReference)
     {
-        Ensure(PaymentStatus.Created);
-        GatewayReference= gatewayReference;
-        Status= PaymentStatus.Pending;
+        Transition(PaymentStatus.Pending, PaymentStatus.Created);
+        GatewayReference = gatewayReference;
     }
 
-    public void MarkVerified() { Ensure(PaymentStatus.Pending); Status= PaymentStatus.Verified; }
-    public void MarkSettled() { Ensure(PaymentStatus.Verified); Status= PaymentStatus.Settled; }
-    public void MarkFailed() { Ensure(PaymentStatus.Created,PaymentStatus.Pending); Status= PaymentStatus.Failed; }
-    public void MarkReveresed() { Ensure(PaymentStatus.Verified); Status= PaymentStatus.Reversed; }
+    public void MarkVerified() => Transition(PaymentStatus.Verified, PaymentStatus.Pending);
+    public void MarkSettled() => Transition(PaymentStatus.Settled, PaymentStatus.Verified);
+    public void MarkFailed() => Transition(PaymentStatus.Failed, PaymentStatus.Created, PaymentStatus.Pending);
+    public void MarkReversed() => Transition(PaymentStatus.Reversed, PaymentStatus.Verified);
 
-    private void Ensure(params PaymentStatus[] allowed)
+    private void Transition(PaymentStatus to, params PaymentStatus[] allowedFrom)
     {
-        if (!allowed.Contains(Status))
-            throw new InvalidOperationException($"Invalid transition from {Status}.");
+        if (!allowedFrom.Contains(Status))
+            throw new InvalidOperationException($"Invalid transition from {Status} to {to}.");
+        Status = to;
+        Version++;
     }
-
 }

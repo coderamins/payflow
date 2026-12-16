@@ -12,6 +12,7 @@ builder.Services.AddSwaggerGen();
 
 builder.Services.AddInfrastructure(builder.Configuration.GetConnectionString("PayFlow")!);
 builder.Services.AddScoped<CreatePaymentHandler>();
+builder.Services.AddScoped<PaymentLifecycleHandler>();
 builder.Services.AddMassTransit(x =>
 {
     x.AddEntityFrameworkOutbox<PayFlowDbContext>(o =>

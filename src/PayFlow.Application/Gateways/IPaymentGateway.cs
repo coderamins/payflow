@@ -9,5 +9,6 @@ public interface IPaymentGateway
 
     Task<GatewayTokenResult> CreateTokenAsync(long paymentId,long amount,CancellationToken cancellationToken);
     Task<GatewayVerifyResult> VerifyAsync(string gatewayReference, long expectedAmount, CancellationToken cancellationToken);
+    Task SettleAsync(string gatewayReference, CancellationToken cancellationToken);
     Task ReverseAsync(string gatewayReference,CancellationToken cancellationToken);
 }
