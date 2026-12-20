@@ -74,7 +74,7 @@ public sealed class PaymentLifecycleHandler(
     }
 
     // Called by the consuming service when its business checks failed.
-    public async Task<LifecycleResult> ReverseAsync(long id, CancellationToken ct)
+    public async Task<LifecycleResult> ReverseAsync(long id, string reason, CancellationToken ct)
     {
         var p = await payments.FindForUpdateAsync(id, ct);
         if (p is null) return NotFound(id);
@@ -83,8 +83,22 @@ public sealed class PaymentLifecycleHandler(
 
         await gateway.ReverseAsync(p.GatewayReference!, ct);
         p.MarkReversed();
-        await publisher.Publish(new PaymentReversed(p.Id, p.OrderId, "ReversedByRequest", DateTime.UtcNow), ct);
+        await publisher.Publish(new PaymentReversed(p.Id, p.OrderId, reason, DateTime.UtcNow), ct);
         await payments.SaveChangesAsync(ct);
+        return Result(LifecycleOutcome.Done, p);
+    }
+
+    // Called by the orchestrator when the user never came back from the bank.
+    public async Task<LifecycleResult> ExpireAsync(long id, CancellationToken ct)
+    {
+        var p = await payments.FindForUpdateAsync(id, ct);
+        if (p is null) return NotFound(id);
+
+        // Only a payment that is still waiting for the bank can expire; anything else already moved on.
+        if (p.Status is not (PaymentStatus.Created or PaymentStatus.Pending))
+            return Result(LifecycleOutcome.AlreadyInState, p);
+
+        await FailAsync(p, "Timeout", ct);
         return Result(LifecycleOutcome.Done, p);
     }
 

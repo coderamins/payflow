@@ -1,5 +1,6 @@
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
+using PayFlow.Api.Consumers;
 using PayFlow.Api.Endpoints;
 using PayFlow.Application.Payments;
 using PayFlow.Infrastructure;
@@ -31,7 +32,12 @@ builder.Services.AddMassTransit(x =>
         });
 
         cfg.ConfigureEndpoints(context);
+        cfg.UseMessageRetry(r => r.Intervals(500, 2000, 5000));
+        cfg.ConfigureEndpoints(context);
     });
+
+    x.AddConsumer<ExpirePaymentConsumer>();
+    x.AddConsumer<ReversePaymentConsumer>();
 });
 
 var app = builder.Build();
